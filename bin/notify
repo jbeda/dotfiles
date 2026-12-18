@@ -1,0 +1,245 @@
+#!/usr/bin/env bash
+# Push a notification to the phone via Pushover.
+# Keys live in ~/.secrets/pushover.sh (they're the only auth).
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: notify [options] [message...]
+       echo "message" | notify [options]
+
+Send a Pushover notification (defaults to "ping" if no message is given).
+
+Options:
+  -t, --title <text>       Notification title (default: hostname -s)
+  -p, --priority <level>   -2|silent, -1|low, 0|normal, 1|high, 2|emergency
+      --retry <sec>        Emergency retry interval, >=30 (default: 60)
+      --expire <sec>       Emergency expiry, 1..10800 (default: 1800)
+  -u, --url <url>          Supplementary clickable URL
+      --url-title <text>   Label for --url
+  -s, --sound <name>       Sound (e.g. pushover, magic, cosmic, siren, vibrate, none)
+  -a, --attach <file>      Image attachment (<= 5 MiB)
+      --ttl <sec>          Auto-delete after N seconds (not valid with emergency)
+      --html               Enable Pushover HTML tags (<b>, <i>, <u>, <font>, <a>)
+      --mono               Render message in monospace (mutually exclusive with --html)
+  -d, --device <names>     Target device name(s), comma-separated
+  -h, --help               Show this help
+
+Pass "-" as the message (or pipe stdin) to read the message body from stdin.
+EOF
+}
+
+die() {
+  echo "notify: $*" >&2
+  exit 1
+}
+
+require_arg() {
+  [[ $# -ge 2 ]] || die "missing value for $1"
+}
+
+is_uint() {
+  [[ "$1" =~ ^[0-9]+$ ]]
+}
+
+title=""
+priority=""
+retry=""
+expire=""
+url=""
+url_title=""
+sound=""
+attach=""
+ttl=""
+html=0
+mono=0
+device=""
+positional=()
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    --title=*|--priority=*|--retry=*|--expire=*|--url=*|--url-title=*|--sound=*|--attach=*|--ttl=*|--device=*)
+      opt="${1%%=*}"
+      val="${1#*=}"
+      shift
+      set -- "$opt" "$val" "$@"
+      continue
+      ;;
+    -t|--title)
+      require_arg "$@"
+      title="$2"
+      shift 2
+      ;;
+    -p|--priority)
+      require_arg "$@"
+      case "$2" in
+        -2|silent)    priority="-2" ;;
+        -1|low)       priority="-1" ;;
+        0|normal)     priority="0" ;;
+        1|high)       priority="1" ;;
+        2|emergency)  priority="2" ;;
+        *) die "invalid priority '$2' (expected -2..2 or silent|low|normal|high|emergency)" ;;
+      esac
+      shift 2
+      ;;
+    --retry)
+      require_arg "$@"
+      retry="$2"
+      shift 2
+      ;;
+    --expire)
+      require_arg "$@"
+      expire="$2"
+      shift 2
+      ;;
+    -u|--url)
+      require_arg "$@"
+      url="$2"
+      shift 2
+      ;;
+    --url-title)
+      require_arg "$@"
+      url_title="$2"
+      shift 2
+      ;;
+    -s|--sound)
+      require_arg "$@"
+      sound="$2"
+      shift 2
+      ;;
+    -a|--attach)
+      require_arg "$@"
+      attach="$2"
+      shift 2
+      ;;
+    --ttl)
+      require_arg "$@"
+      ttl="$2"
+      shift 2
+      ;;
+    --html)
+      html=1
+      shift
+      ;;
+    --mono|--monospace)
+      mono=1
+      shift
+      ;;
+    -d|--device)
+      require_arg "$@"
+      device="$2"
+      shift 2
+      ;;
+    --)
+      shift
+      positional+=("$@")
+      break
+      ;;
+    -)
+      positional+=("-")
+      shift
+      ;;
+    -*)
+      die "unknown option '$1' (try --help)"
+      ;;
+    *)
+      positional+=("$1")
+      shift
+      ;;
+  esac
+done
+
+# Validate option combinations.
+if (( html && mono )); then
+  die "--html and --mono are mutually exclusive"
+fi
+if [[ -n "$url_title" && -z "$url" ]]; then
+  die "--url-title requires --url"
+fi
+if [[ -n "$ttl" ]]; then
+  if ! is_uint "$ttl" || (( ttl <= 0 )); then
+    die "--ttl must be a positive integer (seconds)"
+  fi
+  if [[ "$priority" == "2" ]]; then
+    die "--ttl is not supported with emergency priority (2)"
+  fi
+fi
+if [[ "$priority" == "2" ]]; then
+  retry="${retry:-60}"
+  expire="${expire:-1800}"
+  if ! is_uint "$retry" || (( retry < 30 )); then
+    die "--retry must be an integer >= 30"
+  fi
+  if ! is_uint "$expire" || (( expire < 1 || expire > 10800 )); then
+    die "--expire must be an integer between 1 and 10800"
+  fi
+elif [[ -n "$retry" || -n "$expire" ]]; then
+  die "--retry and --expire require emergency priority (-p 2 / -p emergency)"
+fi
+if [[ -n "$attach" ]]; then
+  [[ -f "$attach" && -r "$attach" ]] || die "attachment not readable: $attach"
+  size_bytes=$(wc -c < "$attach")
+  (( size_bytes <= 5242880 )) || die "attachment exceeds Pushover's 5 MiB limit ($size_bytes bytes)"
+fi
+
+# Resolve message body: explicit "-", positional args, piped stdin, or default "ping".
+if (( ${#positional[@]} == 1 )) && [[ "${positional[0]}" == "-" ]]; then
+  message="$(cat)"
+  [[ -n "$message" ]] || die "message from stdin is empty"
+elif (( ${#positional[@]} > 0 )); then
+  message="${positional[*]}"
+elif [[ ! -t 0 ]]; then
+  message="$(cat)"
+  message="${message:-ping}"
+else
+  message="ping"
+fi
+[[ -n "$message" ]] || die "message is empty"
+
+# Load Pushover credentials if not already in the environment.
+if [[ ( -z "${PUSHOVER_USER:-}" || -z "${PUSHOVER_TOKEN:-}" ) && -r "${HOME}/.secrets/pushover.sh" ]]; then
+  # shellcheck source=/dev/null
+  source "${HOME}/.secrets/pushover.sh"
+fi
+if [[ -z "${PUSHOVER_USER:-}" || -z "${PUSHOVER_TOKEN:-}" ]]; then
+  die "PUSHOVER_USER/PUSHOVER_TOKEN not set (expected in ~/.secrets/pushover.sh)"
+fi
+
+title="${title:-$(hostname -s)}"
+
+curl_args=(
+  -sS
+  -w $'\n%{http_code}'
+  --form-string "token=$PUSHOVER_TOKEN"
+  --form-string "user=$PUSHOVER_USER"
+  --form-string "title=$title"
+  --form-string "message=$message"
+)
+
+if [[ -n "$priority"  ]]; then curl_args+=(--form-string "priority=$priority"); fi
+if [[ -n "$retry"     ]]; then curl_args+=(--form-string "retry=$retry"); fi
+if [[ -n "$expire"    ]]; then curl_args+=(--form-string "expire=$expire"); fi
+if [[ -n "$url"       ]]; then curl_args+=(--form-string "url=$url"); fi
+if [[ -n "$url_title" ]]; then curl_args+=(--form-string "url_title=$url_title"); fi
+if [[ -n "$sound"     ]]; then curl_args+=(--form-string "sound=$sound"); fi
+if [[ -n "$ttl"       ]]; then curl_args+=(--form-string "ttl=$ttl"); fi
+if [[ -n "$device"    ]]; then curl_args+=(--form-string "device=$device"); fi
+if (( html ));            then curl_args+=(--form-string "html=1"); fi
+if (( mono ));            then curl_args+=(--form-string "monospace=1"); fi
+if [[ -n "$attach" ]]; then
+  attach_escaped="${attach//\\/\\\\}"
+  attach_escaped="${attach_escaped//\"/\\\"}"
+  curl_args+=(-F "attachment=@\"$attach_escaped\"")
+fi
+
+response="$(curl "${curl_args[@]}" https://api.pushover.net/1/messages.json)"
+http_code="${response##*$'\n'}"
+body="${response%$'\n'*}"
+
+if [[ ! "$http_code" =~ ^2[0-9][0-9]$ ]]; then
+  die "Pushover API returned HTTP $http_code: $body"
+fi
