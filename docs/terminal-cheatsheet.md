@@ -17,7 +17,7 @@ lines:
 
 ```
 Wed Jul 22 11:52  jbeda@claudes-plan            3m12s
-~/src/dotfiles  (master ✘!?)
+~/src/dotfiles  (main ✘!?)
 ❯
 ```
 
@@ -27,7 +27,7 @@ Wed Jul 22 11:52  jbeda@claudes-plan            3m12s
 | `jbeda@claudes-plan` | `user@host` — always shown. The hostname's color is a **stable hash of its name** ⭐, so each machine you land on gets its own color — a glance tells you where you are |
 | `3m12s` | How long the **previous command** took. Only appears when it ran longer than **2s** |
 | `~/src/dotfiles` | Current directory (full path, home shortened to `~`, truncated to the last 4 segments if deep) |
-| `(master ✘!?)` | Git branch + status — see the symbol legend below. A clean repo shows just `(master)` |
+| `(main ✘!?)` | Git branch + status — see the symbol legend below. A clean repo shows just `(main)` |
 | `❯` | Where you type. **Green** = last command succeeded, **red** = it exited non-zero ⭐ |
 
 Running as **root** prepends a loud red ` ROOT ` block to line 1 and turns the
@@ -52,7 +52,7 @@ present; several can stack, e.g. `✘!?`:
 | `⇣N` | **behind** — N upstream commits not yet pulled | behind upstream |
 | `⇕` | **diverged** — both ahead *and* behind | needs rebase |
 
-So `(master ✘!?)` = on `master`, with a deletion, an unstaged edit, and an
+So `(main ✘!?)` = on `main`, with a deletion, an unstaged edit, and an
 untracked file. Nothing after the branch = clean tree. All symbols are
 remappable in `config/starship.toml` under `[git_status]` if you ever want
 words instead.
