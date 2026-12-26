@@ -111,7 +111,9 @@ Host claudes-plan-tunnel
 > in each — the LAN path when you're home, NAT-traversal when you're not (not a
 > DERP relay) — so there's no performance reason to prefer a raw-LAN name. A
 > home-only DNS name would just fail to reconnect at work. The one dependency:
-> `tailscaled` must be up on both ends. `Host` stays the short alias you type
+> `tailscaled` must be up on both ends (enable **Launch at Login** in Tailscale
+> on the Mac so the tunnel can resolve the FQDN right after a reboot). `Host`
+> stays the short alias you type
 > (`ssh claudes-plan`); only `HostName` is the FQDN. The short MagicDNS name
 > (`claudes-plan`) also works if your tailnet's search domain is applied, but the
 > full FQDN is failsafe. Keep the tunnel block named exactly `claudes-plan-tunnel`
@@ -236,7 +238,10 @@ transparently — but with the keepalives above, reconnect is fast and the
   is down. Check the tunnel: `launchctl list | grep mac-bridge-tunnel` (should
   show the label with PID) and `tail /tmp/mac-bridge-tunnel.log`; a common cause
   is autossh missing (`brew install autossh`) or the tunnel's `HostName` not
-  resolving on the current network (use the Tailscale name). Confirm the port is
+  resolving on the current network (use the Tailscale name, and make sure
+  Tailscale is running — if it started late after a reboot, `autossh` may be in
+  retry backoff up to `AUTOSSH_POLL` (30s in the plist); prod it with
+  `launchctl kickstart -k gui/$(id -u)/com.jbeda.mac-bridge-tunnel`). Confirm the port is
   bound on the box: `ss -tlnp | grep 17603` should show a listener. Check the
   Mac listener with `launchctl list | grep mac-bridge`.
 - **`code-mac` opens nothing** — the listener got the trigger but `code --remote`

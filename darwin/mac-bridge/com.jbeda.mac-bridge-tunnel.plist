@@ -38,6 +38,11 @@
          wake-from-sleep flap). 0 = always restart. -->
     <key>AUTOSSH_GATETIME</key>
     <string>0</string>
+    <!-- Cap autossh's retry backoff after repeated failures (default is 600s).
+         With -M 0 no monitor poll runs, so AUTOSSH_POLL only bounds the sleep
+         between reconnect attempts (e.g. while waiting for Tailscale at boot). -->
+    <key>AUTOSSH_POLL</key>
+    <string>30</string>
   </dict>
 
   <key>RunAtLoad</key>
