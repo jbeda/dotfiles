@@ -88,12 +88,18 @@
 
 # Use the work email for any repo in the stacklok / stackloklabs GitHub orgs.
 # Matches on the remote URL (git 2.36+), so it applies wherever the repo is cloned.
+# wildmatch is case-sensitive, so bracket classes cover mixed-case org names
+# (e.g. Stacklok, StacklokLabs).
 # Placed last so it overrides the default [user] email above.
-[includeIf "hasconfig:remote.*.url:git@github.com:stacklok/**"]
+[includeIf "hasconfig:remote.*.url:git@github.com:[Ss]tack[Ll]ok/**"]
 	path = ~/src/dotfiles/link/.gitconfig-stacklok
-[includeIf "hasconfig:remote.*.url:https://github.com/stacklok/**"]
+[includeIf "hasconfig:remote.*.url:https://github.com/[Ss]tack[Ll]ok/**"]
 	path = ~/src/dotfiles/link/.gitconfig-stacklok
-[includeIf "hasconfig:remote.*.url:git@github.com:stackloklabs/**"]
+[includeIf "hasconfig:remote.*.url:ssh://git@github.com/[Ss]tack[Ll]ok/**"]
 	path = ~/src/dotfiles/link/.gitconfig-stacklok
-[includeIf "hasconfig:remote.*.url:https://github.com/stackloklabs/**"]
+[includeIf "hasconfig:remote.*.url:git@github.com:[Ss]tack[Ll]ok[Ll]abs/**"]
+	path = ~/src/dotfiles/link/.gitconfig-stacklok
+[includeIf "hasconfig:remote.*.url:https://github.com/[Ss]tack[Ll]ok[Ll]abs/**"]
+	path = ~/src/dotfiles/link/.gitconfig-stacklok
+[includeIf "hasconfig:remote.*.url:ssh://git@github.com/[Ss]tack[Ll]ok[Ll]abs/**"]
 	path = ~/src/dotfiles/link/.gitconfig-stacklok
