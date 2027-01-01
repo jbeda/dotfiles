@@ -34,6 +34,8 @@ symlink, so existing panes keep working with your forwarded keys. Avoid
 | Next / previous window | `C-Spc n` / `C-Spc p` |
 | Jump to window N | `C-Spc 1` … `C-Spc 9` (windows start at 1 ⭐) |
 | Rename current window | `C-Spc ,` |
+| Move window to slot N | `C-Spc .` ⭐ (prompts for slot; inserts & shifts others, clamps out-of-range) |
+| Nudge window left / right | `C-Spc <` / `C-Spc >` or `C-Spc Shift-←` / `C-Spc Shift-→` ⭐ (repeatable ~1s) |
 | Window picker (visual) | `C-Spc w` |
 | Close window | `C-Spc &` (confirms) |
 
