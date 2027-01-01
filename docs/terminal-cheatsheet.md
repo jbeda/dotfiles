@@ -125,6 +125,7 @@ From `link/.gitconfig` — use as `git <alias>`:
 | --- | --- | --- |
 | `src [module]` ⭐ | Re-source your whole zsh config, or one shell module (including platform-specific ones). Fastest way to apply an edit without a new shell | `link/.zshrc` |
 | `ta [name]` ⭐ | Attach to (or create) tmux session `name` (default `main`) | `50_tmux.sh` |
+| `tn [name]` ⭐ | Rename current tmux window to `name`, or with no args re-enable `automatic-rename` | `50_tmux.sh` |
 | `cw [account] [dir]` ⭐ | New tmux window: two panes, Claude Code left + shell right. See [tmux sheet](tmux-cheatsheet.md#two-pane-claude-workspace-cw-) | `50_tmux.sh` |
 | `cplan` ⭐ | (Mac) SSH into `claudes-plan`, restore its saved `main` session after a reboot when available, then attach | `darwin/source/50_cplan.sh` |
 | `mcplan` ⭐ | (Mac) Same, over **mosh** — local echo for high-latency/lossy links (airplane, hotel, tethering). No agent or port forwarding, and `pbcopy` breaks | `darwin/source/50_cplan.sh` |
